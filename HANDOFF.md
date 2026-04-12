@@ -1,154 +1,109 @@
-# HANDOFF — Goose OS Session 2
-**Date**: 2026-04-12
-**Session**: 2 — FastAPI Backend + Hunter Fix + Frontend Wiring
-**Build**: Clean ✓ | API: Live on 4001 ✓ | Pushed to main ✓
+# Goose OS — Session 4 Handoff
+
+**Date**: 2026-04-12  
+**Completed by**: Claude Sonnet 4.6 (Session 4)
 
 ---
 
-## What Was Built
+## What Was Built (Numbered)
 
-### STEP 1 — Hunter Agent Fixed
-**File**: `~/local-ai-os/agents/hunter.py`
+1. **enricher.py** — Queries SQLite for ownership, tax assessments, sales transactions, foreclosure records, building permits. Writes `enrichment.md` with full owner + financial profile. Updates scout brief status. Writes `.trigger-comp_engine` and `.trigger-dd_runner` (parallel start).
 
-Three bugs fixed:
+2. **comp_engine.py** — Gets subject zip from properties table, queries 24-month comp sales in same zip via `sales_transactions JOIN properties`. Calculates median price, price range, price/sf, confidence level. Writes `comp-analysis.md`.
 
-1. **Lead cap**: Added `LEAD_CAP = 25`. Hunter was writing **244+ briefs** in one run (yesterday). Now capped to top 25 per run (urgent-first by score).
+3. **dd_runner.py** — Checks climate_risk (flood/wildfire/wind scores), building_permits (open/unfinaled), tax_assessments (delinquency), foreclosure_records (active). Assigns PASS/WARN/FAIL flags per category. Writes `dd-report.md`.
 
-2. **Telegram threshold**: Changed from `score >= threshold_priority` (8+) to `score >= threshold_urgent` (12+). You were getting Telegram pings for every priority lead. Now only Urgent (12+) alerts you.
+4. **briefer.py** — Reads all 4 upstream files, assembles `deal-summary.md` with all sections. Generates PURSUE/REVIEW/CAUTION recommendation based on score + dd_pass. Sends Telegram alert with deal header + recommendation + top signals.
 
-3. **Structured run log**: Each run now writes a single `RUN_SUMMARY` line to `hunter.log` with `ts=`, `filtered=`, `written=`, `alerts_sent=`. The FastAPI reads this for the Agents dashboard.
-
-4. **ENV path**: Updated to load `~/.openclaw/.env` for Telegram tokens.
-
-> **⚠️ NO 6AM HUNTER CRON EXISTS.** Crontab has `agent.py` at 7am but no hunter cron. To add it: `cd ~/local-ai-os && python3 agents/hunter.py --setup-cron`
+5. **deal_pipeline_controller.py** — Added `subprocess` import, `LOCAL_AI_OS` path constant, `TRIGGER_AGENT_MAP`, `launch_agent()` function. Now launches each agent as non-blocking Popen immediately after writing its trigger file.
 
 ---
 
-### STEP 2 — FastAPI Backend Scaffold
-**Location**: `~/goose-os-api/`
+## Agent Status Table (Final)
 
-**Start command**: `cd ~/goose-os-api && bash start.sh`
+| Agent | File | Status | Trigger |
+|-------|------|--------|---------|
+| Hunter | agents/hunter.py | BUILT | cron 6am daily |
+| Enricher | agents/enricher.py | BUILT | .trigger-enricher |
+| Comp Engine | agents/comp_engine.py | BUILT | .trigger-comp_engine |
+| DD Runner | agents/dd_runner.py | BUILT | .trigger-dd_runner |
+| Briefer | agents/briefer.py | BUILT | .trigger-briefer |
 
-All deps already installed (fastapi, uvicorn, httpx, etc.). The server starts clean.
-
-```
-~/goose-os-api/
-├── main.py              ← FastAPI app, CORS, port 4001
-├── requirements.txt
-├── start.sh             ← chmod +x, sources ~/.openclaw/.env
-├── .env.example
-├── README.md
-├── routers/
-│   ├── pipeline.py      ← Deal pipeline CRUD
-│   ├── system.py        ← Docker + Ollama + logs
-│   ├── agents.py        ← Agent status + trigger
-│   ├── knowledge.py     ← Obsidian vault + ChromaDB
-│   ├── crons.py         ← Crontab list + trigger
-│   └── chat.py          ← Ollama proxy (port 11435)
-└── services/
-    ├── pipeline_service.py
-    ├── system_service.py
-    ├── agent_service.py
-    └── knowledge_service.py
-```
+All 5 agents return `built=True, status=idle` from `GET /api/agents`.
 
 ---
 
-### STEP 3 — Endpoints Live
+## Test Deal Results
 
-| Method | Path | Returns |
-|--------|------|---------|
-| GET | /health | `{status: ok, timestamp}` |
-| GET | /api/pipeline | 528 real scout briefs, sorted by score |
-| GET | /api/pipeline/stats | `{total: 528, urgent: 90, priority: 438}` |
-| POST | /api/pipeline/{folder}/pursue | Runs deal_pipeline_controller.py |
-| POST | /api/pipeline/{folder}/watch | Runs deal_pipeline_controller.py |
-| POST | /api/pipeline/{folder}/kill | Body: `{reason}` |
-| GET | /api/system/health | Real docker service status (5/5 up) |
-| GET | /api/system/crons | 5 active cron jobs from crontab |
-| GET | /api/system/logs | Last 50 lines hunter.log + sync.log |
-| GET | /api/agents | 6 agents, hunter has real last_run |
-| POST | /api/agents/{name}/run | Non-blocking trigger (hunter/enricher/etc) |
-| GET | /api/knowledge | Vault folder tree |
-| GET | /api/knowledge/stats | total_files + chromadb chunk count |
-| POST | /api/knowledge/ingest | Write file to vault with frontmatter |
-| GET | /api/chat/models | Ollama model list |
-| POST | /api/chat/send | Chat with local LLM |
-| GET | /api/crons | Crontab list |
-| POST | /api/crons/{name}/run | Trigger cron script |
+| Field | Value |
+|-------|-------|
+| Deal folder | `commercial_unclassified-austin-tx-2026-04-11-47831443` |
+| Address | 7211 NORTHEAST DR, Austin TX 78723 |
+| Score | 16 (URGENT tier) |
+| Owner | 7211 NORTHEAST DRIVE LLC, 10 years held |
+| Debt estimate | $11,829,991 |
+| Last sale | $0 (May 2015) — possible non-arms-length transfer |
+| Comps | 10 sales in zip 78723, median $361,918, range $100K–$26.7M |
+| DD result | 2 WARN, 5 PASS — dd_pass = TRUE |
+| Recommendation | **PURSUE** — Strong distress signals, clean DD |
+| Telegram | Sent successfully |
+
+Output files confirmed:
+- `enrichment.md` ✓
+- `comp-analysis.md` ✓
+- `dd-report.md` ✓
+- `deal-summary.md` ✓
 
 ---
 
-### STEP 4 — Frontend Wiring (3 modules)
+## SQLite Schema Notes (for future agents)
 
-| Module | Before | After |
-|--------|--------|-------|
-| DealPipeline | mockDeals (20 fake) | Real pipeline (528 live deals) |
-| SystemHealth | mockServices | Real docker status (5/5 up) |
-| AgentControl | mockAgents | Real agent file status + log data |
-
-Mock data remains as fallback if API returns null. Loading state shows `…` while fetching.
-
----
-
-## Infrastructure Notes
-
-- **Ollama host port is 11435** (docker maps 11435→11434). NOT 11434 from host.
-- **ChromaDB container name** is `chroma` (not `chromadb`)
-- **Scout briefs** have no `tier` field in frontmatter — tier is computed from score at API layer (urgent=12+, priority=8+)
-- **Pipeline**: 528 folders in `~/Documents/Parcyl_Obsidian/Parcyl/Knowledge/Deals/pipeline/` — all from yesterday's uncapped run
+- `mortgage_records` has **no attom_id** — join via `sales_transactions.transaction_id`
+- `climate_risk` uses `wildfire_risk_score` (not `fire_risk_score`)
+- `tax_assessments.tax_delinquent_year` is the delinquency indicator (null = clean)
+- `building_permits.status` finaled values: finaled, final, closed, complete, completed
+- `properties.address_zip` is the zip code column for comp filtering
+- `sales_transactions.recording_date` is used as sale date
+- `sales_transactions.is_arms_length = 1` filters to market-rate sales
 
 ---
 
-## How to Start Backend
+## Pipeline Controller Status
 
-```bash
-cd ~/goose-os-api
-bash start.sh
-```
-
-Or manually:
-```bash
-cd ~/goose-os-api
-source ~/.openclaw/.env
-uvicorn main:app --host 0.0.0.0 --port 4001 --reload
-```
-
-Test it:
-```bash
-curl http://localhost:4001/health
-curl http://localhost:4001/api/pipeline/stats
-curl http://localhost:4001/api/system/health
-```
+- Trigger handling: FULLY WIRED (was wired in Session 3 — writes triggers)
+- Agent launching: NOW ADDED (Session 4 — Popen subprocess on trigger write)
+- Output filenames controller expects: `enrichment.md`, `comp-analysis.md`, `dd-report.md`, `deal-summary.md`
+- Trigger filenames (underscore): `.trigger-enricher`, `.trigger-comp_engine`, `.trigger-dd_runner`, `.trigger-briefer`
 
 ---
 
-## Next Session Objectives
+## Session 5 Priorities
 
-### High Priority
-1. **Add hunter cron**: `cd ~/local-ai-os && python3 agents/hunter.py --setup-cron`
-2. **Wire remaining 4 frontend modules**:
-   - KnowledgeBase.tsx → `GET /api/knowledge` + `/api/knowledge/stats`
-   - Calendar.tsx → build `/api/calendar` endpoint
-   - Communications.tsx → build `/api/communications` endpoint
-   - Chat.tsx → wire to `POST /api/chat/send`
-3. **Real-time agent status** — polling endpoint or WebSocket for live agent output
+1. **Chat history persistence** — Add SQLite table or flat JSON in backend. Expose `GET /api/chat/history`. Every page reload loses conversation.
 
-### Medium Priority
-4. Morning brief agent — auto-generate daily summary at 7am
-5. WebSocket log streaming — `WS /logs/{agent}` for live agent output in UI
-6. Telegram outbound from API — wire `/api/telegram/log` endpoint
+2. **Cron toggle** — `POST /api/crons/{name}/toggle` returns HTTP 501. Implement: read crontab, comment/uncomment line, write back.
 
-### Low Priority
-7. Buybox editor — `POST /api/buybox` to update buy-box.yaml thresholds from UI
-8. Cron toggle — `POST /api/crons/{name}/toggle` currently returns 501
-9. Build remaining 4 pipeline agents (enricher, comp, dd, briefer)
+3. **Morning brief agent** — Auto-synthesize overnight pipeline activity at 7am. Send Telegram summary: new briefs, deals packaged, deals awaiting decision.
+
+4. **SQL query runner** — `Run Query` button in Database module shows placeholder. Wire to PostgreSQL (psycopg2) or SQLite for real query execution.
+
+5. **n8n integrations** — Calendar: Google Calendar webhook. Communications: Gmail node for live draft sending.
 
 ---
 
 ## Pass Test Results
-- `GET /health` → 200 ✓
-- `GET /api/pipeline/stats` → 528 total, 90 urgent ✓
-- `GET /api/system/health` → 5/5 services up ✓
-- `npm run build` → clean (14 static pages) ✓
-- Hunter: LEAD_CAP=25 added ✓, Telegram → urgent-only ✓
+
+| Test | Result |
+|------|--------|
+| enricher.py exists and ran clean | PASS |
+| comp_engine.py exists and ran clean | PASS |
+| dd_runner.py exists and ran clean | PASS |
+| briefer.py exists and ran clean | PASS |
+| deal-summary.md in test deal folder | PASS |
+| Telegram message sent | PASS |
+| GET /api/agents returns all 5 built | PASS |
+| Pipeline controller updated with launch_agent() | PASS |
+
+---
+
+**SESSION 4 COMPLETE**
