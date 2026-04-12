@@ -26,13 +26,34 @@ export function Sidebar() {
   return (
     <aside className="fixed left-0 top-0 h-screen w-[240px] bg-cream border-r border-border z-40 flex flex-col">
       {/* Logo */}
-      <div className="px-5 py-4 border-b border-border">
-        <span className="font-playfair font-bold text-base text-dark tracking-tight">GOOSE OS</span>
-        <div className="label text-muted mt-0.5">AI Control Plane</div>
+      <div style={{
+        padding: '20px 20px 16px 20px',
+        borderBottom: '1px solid var(--border)'
+      }}>
+        <img
+          src="/goose-logo.png"
+          alt="Goose OS"
+          style={{
+            width: 44,
+            height: 'auto',
+            display: 'block',
+            marginBottom: 10
+          }}
+        />
+        <span style={{
+          fontFamily: "'Playfair Display', serif",
+          fontWeight: 700,
+          fontSize: 16,
+          letterSpacing: '-0.3px',
+          color: 'var(--dark)',
+          display: 'block'
+        }}>
+          GOOSE OS
+        </span>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3">
+      <nav className="flex-1 overflow-y-auto" style={{ paddingTop: 12 }}>
         {navItems.map(({ label, href, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/')
           return (
