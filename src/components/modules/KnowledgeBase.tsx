@@ -1,19 +1,62 @@
 'use client'
-import { useState } from 'react'
-import { mockKnowledgeFiles, mockFolders, mockChromaStats, mockDailyIntake } from '@/lib/mock-data'
+import { useState, useEffect } from 'react'
+import { mockKnowledgeFiles, mockDailyIntake } from '@/lib/mock-data'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { Search, RefreshCw, Upload, FolderOpen } from 'lucide-react'
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
+
+interface KnowledgeStats {
+  total_files: number
+  total_chunks: number
+  last_sync: string
+  vault_path: string
+}
+
+interface VaultFolder {
+  folder: string
+  file_count: number
+  files: { name: string; size: number; modified: string }[]
+}
+
 export function KnowledgeBase() {
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [stats, setStats] = useState<KnowledgeStats | null>(null)
+  const [folders, setFolders] = useState<VaultFolder[]>([])
+  const [loadingStats, setLoadingStats] = useState(true)
+  const [loadingFolders, setLoadingFolders] = useState(true)
 
-  const files = mockKnowledgeFiles
-    .filter(f => !selectedFolder || f.folder === selectedFolder)
-    .filter(f => !search || f.name.toLowerCase().includes(search.toLowerCase()))
+  useEffect(() => {
+    fetch(`${API_BASE}/api/knowledge/stats`)
+      .then(r => r.json())
+      .then(setStats)
+      .catch(() => null)
+      .finally(() => setLoadingStats(false))
+
+    fetch(`${API_BASE}/api/knowledge`)
+      .then(r => r.json())
+      .then(setFolders)
+      .catch(() => setFolders([]))
+      .finally(() => setLoadingFolders(false))
+  }, [])
+
+  const selectedFiles = selectedFolder
+    ? folders.find(f => f.folder === selectedFolder)?.files ?? []
+    : folders.flatMap(f => f.files)
+
+  const filteredFiles = selectedFiles.filter(f =>
+    !search || f.name.toLowerCase().includes(search.toLowerCase())
+  )
+
+  const totalFiles = stats?.total_files ?? 0
+  const totalChunks = stats?.total_chunks ?? 0
+  const lastSync = stats?.last_sync
+    ? new Date(stats.last_sync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : '—'
 
   return (
     <div className="space-y-4">
@@ -23,19 +66,25 @@ export function KnowledgeBase() {
           <div className="flex items-center gap-8">
             <div>
               <div className="label text-muted">Total Chunks</div>
-              <div className="font-playfair font-bold text-2xl text-dark">{mockChromaStats.total_chunks.toLocaleString()}</div>
+              <div className="font-playfair font-bold text-2xl text-dark">
+                {loadingStats ? '…' : totalChunks > 0 ? totalChunks.toLocaleString() : '—'}
+              </div>
             </div>
             <div>
               <div className="label text-muted">Indexed Files</div>
-              <div className="font-playfair font-bold text-2xl text-teal">{mockChromaStats.indexed_files}</div>
+              <div className="font-playfair font-bold text-2xl text-teal">
+                {loadingStats ? '…' : totalFiles.toLocaleString()}
+              </div>
             </div>
             <div>
-              <div className="label text-muted">Pending</div>
-              <div className="font-playfair font-bold text-2xl text-orange">{mockChromaStats.pending_files}</div>
+              <div className="label text-muted">Vault Folders</div>
+              <div className="font-playfair font-bold text-2xl text-orange">
+                {loadingFolders ? '…' : folders.length}
+              </div>
             </div>
             <div>
               <div className="label text-muted">Last Sync</div>
-              <div className="mono text-dark text-sm">{new Date(mockChromaStats.last_sync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+              <div className="mono text-dark text-sm">{loadingStats ? '…' : lastSync}</div>
             </div>
           </div>
           <Button variant="teal" size="sm">
@@ -85,16 +134,16 @@ export function KnowledgeBase() {
                 className={`w-full text-left flex items-center justify-between px-2 py-1.5 rounded text-sm transition-colors ${!selectedFolder ? 'bg-teal/10 text-teal' : 'text-muted hover:text-dark'}`}
               >
                 <span className="flex items-center gap-2"><FolderOpen size={13} /> All Files</span>
-                <span className="label">{mockKnowledgeFiles.length}</span>
+                <span className="label">{totalFiles}</span>
               </button>
-              {mockFolders.map(folder => (
+              {folders.map(folder => (
                 <button
-                  key={folder.name}
-                  onClick={() => setSelectedFolder(folder.name)}
-                  className={`w-full text-left flex items-center justify-between px-2 py-1.5 rounded text-sm transition-colors ${selectedFolder === folder.name ? 'bg-teal/10 text-teal' : 'text-muted hover:text-dark'}`}
+                  key={folder.folder}
+                  onClick={() => setSelectedFolder(folder.folder)}
+                  className={`w-full text-left flex items-center justify-between px-2 py-1.5 rounded text-sm transition-colors ${selectedFolder === folder.folder ? 'bg-teal/10 text-teal' : 'text-muted hover:text-dark'}`}
                 >
-                  <span className="flex items-center gap-2"><FolderOpen size={13} /> {folder.name}</span>
-                  <span className="label">{folder.file_count}</span>
+                  <span className="flex items-center gap-2 truncate"><FolderOpen size={13} /> {folder.folder}</span>
+                  <span className="label shrink-0 ml-1">{folder.file_count}</span>
                 </button>
               ))}
             </div>
@@ -114,31 +163,31 @@ export function KnowledgeBase() {
                   className="bg-transparent body text-sm outline-none flex-1 text-dark placeholder:text-muted"
                 />
               </div>
-              <span className="label text-muted">{files.length} files</span>
+              <span className="label text-muted">{filteredFiles.length} files</span>
             </div>
 
             <div className="overflow-y-auto flex-1 -mx-4 px-4">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border">
-                    {['File', 'Folder', 'Agent', 'Words', 'Date', 'Chroma'].map(h => (
+                    {['File', 'Size', 'Modified'].map(h => (
                       <th key={h} className="label text-muted text-left pb-2 pr-3">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {files.map(f => (
-                    <tr key={f.id} className="hover:bg-cream/50 transition-colors">
-                      <td className="py-2 pr-3 font-sans text-dark max-w-[200px] truncate">{f.name}</td>
-                      <td className="py-2 pr-3"><Badge variant="muted">{f.folder}</Badge></td>
-                      <td className="py-2 pr-3 text-muted">{f.source_agent}</td>
-                      <td className="py-2 pr-3 mono text-muted">{f.word_count.toLocaleString()}</td>
-                      <td className="py-2 pr-3 mono text-muted">{f.date}</td>
-                      <td className="py-2">
-                        <span className={`w-2 h-2 rounded-full inline-block ${f.chroma_status === 'indexed' ? 'bg-teal' : 'bg-orange'}`} />
-                      </td>
+                  {filteredFiles.map((f, i) => (
+                    <tr key={i} className="hover:bg-cream/50 transition-colors">
+                      <td className="py-2 pr-3 font-sans text-dark max-w-[300px] truncate">{f.name}</td>
+                      <td className="py-2 pr-3 mono text-muted">{(f.size / 1024).toFixed(1)}KB</td>
+                      <td className="py-2 pr-3 mono text-muted">{new Date(f.modified).toLocaleDateString()}</td>
                     </tr>
                   ))}
+                  {filteredFiles.length === 0 && (
+                    <tr><td colSpan={3} className="py-8 text-center text-muted body text-sm">
+                      {loadingFolders ? 'Loading vault…' : 'No files found'}
+                    </td></tr>
+                  )}
                 </tbody>
               </table>
             </div>

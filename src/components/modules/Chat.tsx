@@ -1,40 +1,80 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
-import { mockChatMessages, mockChromaStats } from '@/lib/mock-data'
+import { mockChatMessages } from '@/lib/mock-data'
 import { ChatMessage } from '@/lib/types'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
-import { Send, Bot, User, Info } from 'lucide-react'
+import { Send, Bot, User, Info, Loader2 } from 'lucide-react'
 import { clsx } from 'clsx'
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
 
 export function Chat() {
   const [messages, setMessages] = useState<ChatMessage[]>(mockChatMessages)
   const [input, setInput] = useState('')
   const [model, setModel] = useState<'local' | 'cloud'>('local')
+  const [loading, setLoading] = useState(false)
+  const [knowledgeStats, setKnowledgeStats] = useState<{ total_chunks: number; total_files: number; last_sync: string } | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/knowledge/stats`)
+      .then(r => r.json())
+      .then(data => setKnowledgeStats(data))
+      .catch(() => null)
+  }, [])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  const send = () => {
-    if (!input.trim()) return
+  const send = async () => {
+    if (!input.trim() || loading) return
     const userMsg: ChatMessage = {
       id: `msg${Date.now()}`, role: 'user', content: input,
       timestamp: new Date().toISOString()
     }
-    const botMsg: ChatMessage = {
-      id: `msg${Date.now() + 1}`, role: 'assistant',
-      model: model === 'local' ? 'gemma3:4b' : 'claude-sonnet-4-6',
-      content: `(${model === 'local' ? 'gemma3:4b' : 'Claude Sonnet'} — FastAPI backend not yet connected. Session 2 will wire live inference.)`,
-      timestamp: new Date().toISOString()
-    }
-    setMessages(prev => [...prev, userMsg, botMsg])
+    setMessages(prev => [...prev, userMsg])
     setInput('')
+    setLoading(true)
+
+    const selectedModel = model === 'local' ? 'gemma3:4b' : 'claude-sonnet-4-6'
+    try {
+      const res = await fetch(`${API_BASE}/api/chat/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: userMsg.content, model: selectedModel }),
+      })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      const botMsg: ChatMessage = {
+        id: `msg${Date.now() + 1}`, role: 'assistant',
+        model: data.model || selectedModel,
+        content: data.response || '(empty response)',
+        timestamp: new Date().toISOString()
+      }
+      setMessages(prev => [...prev, botMsg])
+    } catch (err) {
+      const errMsg: ChatMessage = {
+        id: `msg${Date.now() + 1}`, role: 'assistant',
+        model: selectedModel,
+        content: `Error: Could not reach backend. Is goose-os-api running on port 4001? (${err})`,
+        timestamp: new Date().toISOString()
+      }
+      setMessages(prev => [...prev, errMsg])
+    } finally {
+      setLoading(false)
+    }
   }
 
   const displayMessages = messages.filter(m => m.role !== 'system')
   const systemMsg = messages.find(m => m.role === 'system')
+
+  const chunkCount = knowledgeStats?.total_chunks ?? 0
+  const fileCount = knowledgeStats?.total_files ?? 0
+  const lastSync = knowledgeStats?.last_sync
+    ? new Date(knowledgeStats.last_sync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : '—'
 
   return (
     <div className="flex flex-col h-[calc(100vh-120px)] max-h-[900px]">
@@ -53,7 +93,7 @@ export function Chat() {
         <div className="flex items-center gap-2 text-muted">
           <Info size={12} />
           <span className="body text-xs">
-            {mockChromaStats.total_chunks.toLocaleString()} chunks · {mockChromaStats.indexed_files} files · last sync 7:30 AM
+            {chunkCount > 0 ? chunkCount.toLocaleString() : '—'} chunks · {fileCount} files · last sync {lastSync}
           </span>
         </div>
       </div>
@@ -73,6 +113,17 @@ export function Chat() {
         {displayMessages.map(msg => (
           <MessageBubble key={msg.id} msg={msg} />
         ))}
+        {loading && (
+          <div className="flex gap-3">
+            <div className="w-7 h-7 rounded-full bg-teal flex items-center justify-center shrink-0">
+              <Bot size={13} className="text-white" />
+            </div>
+            <div className="bg-white border border-border rounded-xl px-4 py-3 flex items-center gap-2">
+              <Loader2 size={14} className="text-muted animate-spin" />
+              <span className="text-sm font-sans text-muted">Thinking…</span>
+            </div>
+          </div>
+        )}
         <div ref={bottomRef} />
       </div>
 
@@ -85,10 +136,11 @@ export function Chat() {
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
             placeholder="Ask Goose anything about your deals, vault, or system..."
             rows={2}
-            className="flex-1 border border-border rounded-lg px-4 py-3 text-sm font-sans text-dark bg-white outline-none focus:border-teal transition-colors resize-none"
+            disabled={loading}
+            className="flex-1 border border-border rounded-lg px-4 py-3 text-sm font-sans text-dark bg-white outline-none focus:border-teal transition-colors resize-none disabled:opacity-50"
           />
-          <Button variant="teal" size="md" onClick={send} className="h-[60px] px-5">
-            <Send size={14} />
+          <Button variant="teal" size="md" onClick={send} className="h-[60px] px-5" disabled={loading}>
+            {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
           </Button>
         </div>
         <p className="body text-xs mt-2 text-center">

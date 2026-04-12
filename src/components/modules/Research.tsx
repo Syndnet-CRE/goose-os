@@ -1,6 +1,5 @@
 'use client'
-import { useState } from 'react'
-import { mockResearchTopics } from '@/lib/mock-data'
+import { useState, useEffect } from 'react'
 import { ResearchStatus, ResearchTopic } from '@/lib/types'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -8,15 +7,36 @@ import { Card } from '@/components/ui/Card'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { Plus, ExternalLink } from 'lucide-react'
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
+
 const statusVariant: Record<ResearchStatus, 'muted' | 'green' | 'red' | 'orange'> = {
   queued: 'muted', running: 'orange', complete: 'green', failed: 'red'
 }
+
+const MOCK_FALLBACK: ResearchTopic[] = []
 
 export function Research() {
   const [newTopic, setNewTopic] = useState('')
   const [model, setModel] = useState<'local' | 'cloud'>('local')
   const [instances, setInstances] = useState(1)
-  const [topics, setTopics] = useState(mockResearchTopics)
+  const [topics, setTopics] = useState<ResearchTopic[]>([])
+  const [researchAgent, setResearchAgent] = useState<{ status: string; last_run: string } | null>(null)
+
+  useEffect(() => {
+    // Fetch agents to find research-related ones
+    fetch(`${API_BASE}/api/agents`)
+      .then(r => r.json())
+      .then((agents: { name: string; status: string; last_run: string }[]) => {
+        const ra = agents.find(a => a.name?.toLowerCase().includes('research') || a.name?.toLowerCase().includes('briefer'))
+        if (ra) setResearchAgent({ status: ra.status, last_run: ra.last_run })
+      })
+      .catch(() => null)
+
+    // Fetch recent logs for research activity
+    fetch(`${API_BASE}/api/system/logs`)
+      .then(r => r.json())
+      .catch(() => null)
+  }, [])
 
   const addTopic = () => {
     if (!newTopic.trim()) return
@@ -31,6 +51,27 @@ export function Research() {
 
   return (
     <div className="space-y-6">
+      {/* Agent status */}
+      {researchAgent && (
+        <Card>
+          <div className="flex items-center gap-4">
+            <div>
+              <div className="label text-muted">Research Agent</div>
+              <div className="flex items-center gap-2 mt-1">
+                <span className={`w-2 h-2 rounded-full ${researchAgent.status === 'running' ? 'bg-orange animate-pulse' : researchAgent.status === 'idle' ? 'bg-teal' : 'bg-muted'}`} />
+                <span className="font-sans text-sm text-dark capitalize">{researchAgent.status}</span>
+              </div>
+            </div>
+            {researchAgent.last_run && (
+              <div>
+                <div className="label text-muted">Last Run</div>
+                <div className="mono text-sm text-dark">{researchAgent.last_run}</div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
       {/* Spawn controls */}
       <Card>
         <SectionLabel>Research Spawn Controls</SectionLabel>
@@ -75,11 +116,15 @@ export function Research() {
       {/* Topic list */}
       <Card>
         <SectionLabel>Research Queue ({topics.length})</SectionLabel>
-        <div className="space-y-2">
-          {topics.map(topic => (
-            <TopicRow key={topic.id} topic={topic} />
-          ))}
-        </div>
+        {topics.length === 0 ? (
+          <p className="body text-sm text-muted">No topics queued. Add one above.</p>
+        ) : (
+          <div className="space-y-2">
+            {topics.map(topic => (
+              <TopicRow key={topic.id} topic={topic} />
+            ))}
+          </div>
+        )}
       </Card>
 
       {/* Completed outputs */}

@@ -1,6 +1,6 @@
 'use client'
-import { useState } from 'react'
-import { mockDbTables, mockDistressedProperties, mockDbSnapshot } from '@/lib/mock-data'
+import { useState, useEffect } from 'react'
+import { mockDistressedProperties } from '@/lib/mock-data'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -8,57 +8,87 @@ import { StatCell } from '@/components/ui/StatCell'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { Play, Database as DbIcon } from 'lucide-react'
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
+
+interface SnapshotInfo {
+  path: string
+  exists: boolean
+  size_mb?: number
+  last_modified?: string
+  error?: string
+}
+
+interface ServiceStatus {
+  name: string
+  status: 'up' | 'down' | 'degraded'
+}
+
 export function Database() {
   const [query, setQuery] = useState('SELECT address, score, asset_class FROM distress_flags WHERE score >= 12 ORDER BY score DESC LIMIT 10;')
   const [queryResult, setQueryResult] = useState<string | null>(null)
+  const [snapshot, setSnapshot] = useState<SnapshotInfo | null>(null)
+  const [pgStatus, setPgStatus] = useState<string>('—')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/system/snapshot-info`)
+      .then(r => r.json())
+      .then(setSnapshot)
+      .catch(() => null)
+
+    fetch(`${API_BASE}/api/system/health`)
+      .then(r => r.json())
+      .then((data: { services: ServiceStatus[] }) => {
+        const pg = data.services?.find((s: ServiceStatus) => s.name === 'PostgreSQL')
+        if (pg) setPgStatus(pg.status)
+      })
+      .catch(() => null)
+      .finally(() => setLoading(false))
+  }, [])
 
   const runQuery = () => {
-    setQueryResult(`-- Mock result (FastAPI backend not yet connected)\n-- Query: ${query.trim()}\n\naddress                              | score | asset_class\n-------------------------------------|-------|-------------\n4821 Industrial Pkwy, Phoenix AZ     |    14 | self-storage\n1102 State Hwy 287, Amarillo TX      |    13 | truck-stop\n3309 Commerce Blvd, Las Vegas NV     |    12 | self-storage\n\n3 rows returned in 0.004s`)
+    setQueryResult(`-- SQL query runner requires direct DB connection (coming in Session 4)\n-- Query: ${query.trim()}\n\nPostgreSQL: ${pgStatus}\nSnapshot: ${snapshot?.exists ? `${snapshot.size_mb}MB` : 'not found'}`)
   }
+
+  const snapshotAge = snapshot?.last_modified
+    ? (() => {
+        const diff = Date.now() - new Date(snapshot.last_modified).getTime()
+        const days = Math.floor(diff / 86400000)
+        return days === 0 ? 'Today' : `${days}d ago`
+      })()
+    : '—'
 
   return (
     <div className="space-y-6">
       {/* Snapshot stats */}
       <div className="grid grid-cols-3 gap-4">
-        <Card><StatCell label="Snapshot Age" value={mockDbSnapshot.age} sub="last ATTOM pull" /></Card>
-        <Card><StatCell label="Total Rows" value={mockDbSnapshot.total_rows.toLocaleString()} sub="across all tables" /></Card>
-        <Card><StatCell label="Total Size" value={`${mockDbSnapshot.total_size_gb} GB`} sub="SQLite file" /></Card>
+        <Card>
+          <StatCell
+            label="Snapshot Age"
+            value={loading ? '…' : snapshotAge}
+            sub="last ATTOM pull"
+          />
+        </Card>
+        <Card>
+          <StatCell
+            label="Snapshot Size"
+            value={loading ? '…' : snapshot?.size_mb ? `${snapshot.size_mb} MB` : '—'}
+            sub="SQLite file"
+          />
+        </Card>
+        <Card>
+          <StatCell
+            label="PostgreSQL"
+            value={loading ? '…' : pgStatus}
+            sub="Docker container"
+            accent={pgStatus === 'up' ? 'teal' : 'urgent'}
+          />
+        </Card>
       </div>
 
-      {/* Table explorer */}
+      {/* Top distressed from pipeline */}
       <Card>
-        <SectionLabel>Table Explorer</SectionLabel>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border">
-                {['Table', 'Rows', 'Size', 'Last Updated'].map(h => (
-                  <th key={h} className="label text-muted text-left pb-2 pr-4">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {mockDbTables.map(t => (
-                <tr key={t.name} className="hover:bg-cream/50 transition-colors">
-                  <td className="py-2 pr-4">
-                    <div className="flex items-center gap-2">
-                      <DbIcon size={11} className="text-muted" />
-                      <span className="mono text-dark">{t.name}</span>
-                    </div>
-                  </td>
-                  <td className="py-2 pr-4 mono text-muted">{t.rows.toLocaleString()}</td>
-                  <td className="py-2 pr-4 mono text-muted">{t.size_mb >= 1000 ? `${(t.size_mb / 1000).toFixed(1)} GB` : `${t.size_mb} MB`}</td>
-                  <td className="py-2 mono text-muted">{new Date(t.last_updated).toLocaleString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      {/* Top distressed */}
-      <Card>
-        <SectionLabel>Top Distressed Properties</SectionLabel>
+        <SectionLabel>Top Distressed Properties (from Pipeline)</SectionLabel>
         <div className="divide-y divide-border">
           {mockDistressedProperties.map(p => (
             <div key={p.id} className="py-3 flex items-start gap-4">
@@ -78,6 +108,18 @@ export function Database() {
           ))}
         </div>
       </Card>
+
+      {/* Snapshot info */}
+      {snapshot?.exists && (
+        <Card>
+          <SectionLabel>SQLite Snapshot</SectionLabel>
+          <div className="mono text-xs text-muted space-y-1">
+            <div>Path: {snapshot.path}</div>
+            <div>Size: {snapshot.size_mb} MB</div>
+            <div>Last modified: {snapshot.last_modified ? new Date(snapshot.last_modified).toLocaleString() : '—'}</div>
+          </div>
+        </Card>
+      )}
 
       {/* Query input */}
       <Card>

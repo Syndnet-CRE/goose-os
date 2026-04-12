@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { mockContentItems } from '@/lib/mock-data'
 import { ContentItem, ContentStatus } from '@/lib/types'
 import { Badge } from '@/components/ui/Badge'
@@ -8,12 +8,32 @@ import { Card } from '@/components/ui/Card'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { CheckCircle, Edit2, ExternalLink } from 'lucide-react'
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
+
 const statusVariant: Record<ContentStatus, 'orange' | 'blue' | 'green'> = {
   draft: 'orange', staged: 'blue', published: 'green'
 }
 
+interface AgentInfo {
+  name: string
+  status: string
+  last_run: string
+  built: boolean
+}
+
 export function Content() {
   const [items, setItems] = useState(mockContentItems)
+  const [brieferAgent, setBrieferAgent] = useState<AgentInfo | null>(null)
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/agents`)
+      .then(r => r.json())
+      .then((agents: AgentInfo[]) => {
+        const briefer = agents.find(a => a.name?.toLowerCase().includes('briefer'))
+        if (briefer) setBrieferAgent(briefer)
+      })
+      .catch(() => null)
+  }, [])
 
   const approve = (id: string) => setItems(prev => prev.map(i => i.id === id ? { ...i, status: 'published' as const } : i))
 
@@ -29,6 +49,31 @@ export function Content() {
         <Card><div className="label text-muted mb-1">Staged</div><div className="font-playfair font-bold text-3xl text-blue">{staged}</div></Card>
         <Card><div className="label text-muted mb-1">Published</div><div className="font-playfair font-bold text-3xl text-teal">{published}</div></Card>
       </div>
+
+      {/* Briefer agent status */}
+      {brieferAgent && (
+        <Card>
+          <SectionLabel>Briefer Agent</SectionLabel>
+          <div className="flex items-center gap-6">
+            <div>
+              <div className="label text-muted">Status</div>
+              <div className="flex items-center gap-2 mt-1">
+                <span className={`w-2 h-2 rounded-full ${brieferAgent.status === 'running' ? 'bg-orange animate-pulse' : brieferAgent.built ? 'bg-teal' : 'bg-muted'}`} />
+                <span className="font-sans text-sm text-dark capitalize">{brieferAgent.built ? brieferAgent.status : 'not built'}</span>
+              </div>
+            </div>
+            {brieferAgent.last_run && (
+              <div>
+                <div className="label text-muted">Last Run</div>
+                <div className="mono text-sm text-dark">{brieferAgent.last_run}</div>
+              </div>
+            )}
+            {!brieferAgent.built && (
+              <Badge variant="muted">Agent not yet built — Session 4</Badge>
+            )}
+          </div>
+        </Card>
+      )}
 
       {/* Pipeline */}
       <Card>

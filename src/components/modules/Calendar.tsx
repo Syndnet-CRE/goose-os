@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { mockCalendarEvents, mockMeetingRequests } from '@/lib/mock-data'
 import { CalendarEvent } from '@/lib/types'
 import { Badge } from '@/components/ui/Badge'
@@ -8,6 +8,8 @@ import { Card } from '@/components/ui/Card'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { CheckCircle, X, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { clsx } from 'clsx'
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -19,10 +21,26 @@ const typeColors: Record<CalendarEvent['type'], string> = {
   'follow-up': 'bg-purple/10 text-purple border-purple/20',
 }
 
+interface ServiceStatus {
+  name: string
+  status: 'up' | 'down' | 'degraded'
+}
+
 export function Calendar() {
   const [month, setMonth] = useState(3) // April = 3
   const [year] = useState(2026)
   const [requests, setRequests] = useState(mockMeetingRequests)
+  const [n8nStatus, setN8nStatus] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/system/health`)
+      .then(r => r.json())
+      .then((data: { services: ServiceStatus[] }) => {
+        const n8n = data.services?.find((s: ServiceStatus) => s.name === 'n8n')
+        if (n8n) setN8nStatus(n8n.status)
+      })
+      .catch(() => null)
+  }, [])
 
   const firstDay = new Date(year, month, 1).getDay()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
@@ -37,6 +55,24 @@ export function Calendar() {
 
   return (
     <div className="space-y-6">
+      {/* n8n integration note */}
+      {n8nStatus !== null && (
+        <Card>
+          <div className="flex items-center gap-4">
+            <div>
+              <div className="label text-muted">n8n Automation</div>
+              <div className="flex items-center gap-2 mt-1">
+                <span className={`w-2 h-2 rounded-full ${n8nStatus === 'up' ? 'bg-teal' : 'bg-muted'}`} />
+                <span className="font-sans text-sm text-dark capitalize">{n8nStatus}</span>
+              </div>
+            </div>
+            <p className="body text-xs text-muted">
+              Live calendar sync requires n8n Google Calendar node. n8n is {n8nStatus === 'up' ? 'running at localhost:5678 — wire the Calendar webhook to enable live events.' : 'offline. Start Docker services first.'}
+            </p>
+          </div>
+        </Card>
+      )}
+
       <div className="grid grid-cols-2 gap-6">
         {/* Month view */}
         <Card>

@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { mockEmailDrafts, mockSentEmails } from '@/lib/mock-data'
 import { EmailDraft } from '@/lib/types'
 import { Badge } from '@/components/ui/Badge'
@@ -8,9 +8,47 @@ import { Card } from '@/components/ui/Card'
 import { SectionLabel } from '@/components/ui/SectionLabel'
 import { CheckCircle, Trash2, Edit2 } from 'lucide-react'
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
+
+interface CronJob {
+  name: string
+  schedule: string
+  status: string
+}
+
+interface ServiceStatus {
+  name: string
+  status: 'up' | 'down' | 'degraded'
+}
+
 export function Communications() {
   const [drafts, setDrafts] = useState(mockEmailDrafts)
   const [approved, setApproved] = useState<string[]>([])
+  const [n8nStatus, setN8nStatus] = useState<string>('—')
+  const [commsCrons, setCommsCrons] = useState<CronJob[]>([])
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/system/health`)
+      .then(r => r.json())
+      .then((data: { services: ServiceStatus[] }) => {
+        const n8n = data.services?.find((s: ServiceStatus) => s.name === 'n8n')
+        if (n8n) setN8nStatus(n8n.status)
+      })
+      .catch(() => null)
+
+    fetch(`${API_BASE}/api/system/crons`)
+      .then(r => r.json())
+      .then((crons: CronJob[]) => {
+        const filtered = crons.filter(c =>
+          c.name?.toLowerCase().includes('gmail') ||
+          c.name?.toLowerCase().includes('calendar') ||
+          c.name?.toLowerCase().includes('email') ||
+          c.name?.toLowerCase().includes('comm')
+        )
+        setCommsCrons(filtered)
+      })
+      .catch(() => null)
+  }, [])
 
   const approveDraft = (id: string) => {
     setApproved(prev => [...prev, id])
@@ -31,9 +69,18 @@ export function Communications() {
           <div className="font-playfair font-bold text-3xl text-teal">{mockSentEmails.length}</div>
         </div>
         <div>
-          <div className="label text-muted">Agent</div>
-          <div className="font-sans font-semibold text-dark">Email Agent</div>
+          <div className="label text-muted">n8n Automation</div>
+          <div className="flex items-center gap-2 mt-1">
+            <span className={`w-2 h-2 rounded-full ${n8nStatus === 'up' ? 'bg-teal' : 'bg-muted'}`} />
+            <span className="font-sans font-semibold text-dark capitalize">{n8nStatus}</span>
+          </div>
         </div>
+        {commsCrons.length > 0 && (
+          <div>
+            <div className="label text-muted">Comms Crons</div>
+            <div className="font-sans font-semibold text-dark">{commsCrons.length} active</div>
+          </div>
+        )}
       </div>
 
       {/* Draft queue */}
@@ -73,6 +120,15 @@ export function Communications() {
             </div>
           ))}
         </div>
+      </Card>
+
+      {/* n8n status note */}
+      <Card>
+        <SectionLabel>Automation Status</SectionLabel>
+        <p className="body text-sm text-muted">
+          Full email sending requires n8n webhook integration. n8n is {n8nStatus === 'up' ? 'running' : 'offline'} at localhost:5678.
+          Wire Gmail and Calendar nodes in n8n to enable live draft sending.
+        </p>
       </Card>
     </div>
   )

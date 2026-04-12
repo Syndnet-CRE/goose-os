@@ -61,10 +61,11 @@ export function DealPipeline() {
     .sort((a, b) => sort === 'score' ? b.score - a.score : new Date(b.written_at).getTime() - new Date(a.written_at).getTime())
 
   const scoreMax = 16
+  const total = deals.length || 1
   const bars = [
-    { label: 'Urgent (12+)', count: urgent, color: 'bg-urgent', pct: (urgent / mockDeals.length) * 100 },
-    { label: 'Priority (8-11)', count: priority, color: 'bg-orange', pct: (priority / mockDeals.length) * 100 },
-    { label: 'Surface (5-7)', count: surface, color: 'bg-teal', pct: (surface / mockDeals.length) * 100 },
+    { label: 'Urgent (12+)', count: urgent, color: 'bg-urgent', pct: (urgent / total) * 100 },
+    { label: 'Priority (8-11)', count: priority, color: 'bg-orange', pct: (priority / total) * 100 },
+    { label: 'Surface (5-7)', count: surface, color: 'bg-teal', pct: (surface / total) * 100 },
   ]
 
   return (
