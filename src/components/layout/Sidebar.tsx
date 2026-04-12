@@ -35,7 +35,7 @@ export function Sidebar() {
           alt="Goose OS"
           style={{
             width: '100%',
-            maxWidth: 168,
+            maxWidth: 126,
             height: 'auto',
             display: 'block',
             marginBottom: 10
@@ -53,7 +53,7 @@ export function Sidebar() {
             fontStyle: 'italic',
             fontSize: 17,
             letterSpacing: '-0.3px',
-            color: 'var(--teal)'
+            color: 'var(--dark)'
           }}>
             GOOSE
           </span>

@@ -1,3 +1,26 @@
+# HANDOFF.md — Session 1.6 (Logo Full-Width + Wordmark Refinement)
+
+## Session Date
+April 12, 2026
+
+## What Was Done
+1. **Sidebar logo** — full-width image replacing 44px fixed-width:
+   - `width: 100%`, `maxWidth: 168px` so logo fills sidebar header
+   - Padding tightened: `16px 16px 14px 16px`
+2. **Wordmark** — split into two inline spans with baseline alignment:
+   - "GOOSE" — Playfair Display 700 italic, 17px, `var(--teal)`
+   - "OS" — Playfair Display 700 italic, 17px, `var(--dark)`
+   - 5px gap, 4px left padding, `alignItems: baseline`
+3. **Build** — `npm run build` exits 0 ✅ (14/14 static pages)
+4. **Commit** `c0bc58d` pushed to `main` — Netlify auto-deploying
+
+## Next Session (Session 2) Objectives
+- Build FastAPI backend at `localhost:4001`
+- Replace `src/lib/mock-data.ts` with live `useApi()` calls
+- Agent Control: make run/stop/spawn buttons functional
+
+---
+
 # HANDOFF.md — Session 1.5 (Logo Polish)
 
 ## Session Date
