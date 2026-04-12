@@ -1,3 +1,53 @@
+# HANDOFF.md — Housekeeping (Docs Audit & Rewrite)
+
+## Session Date
+April 12, 2026
+
+## What Was Done
+Full audit and rewrite of all project documentation. No code changed.
+
+1. **CLAUDE.md** — Rewritten: added GitHub/Netlify URLs, corrected port to 4000, added logo documentation, updated session history through 1.9
+2. **PRD.md** — Rewritten: added GitHub/Netlify URLs, Phase 1.5 logo sessions, current status block, all 10 modules marked "UI Complete (mock data)"
+3. **README.md** — Rewritten: added live URL, GitHub URL, corrected port to 4000, added module status table
+4. **docs/architecture.md** — Rewritten: added Mac Mini M4, agent file paths, SQLite path, ChromaDB chunk count, cron controller, port 4000
+5. **docs/api-contracts.md** — Rewritten: full endpoint table — agents, pipeline, knowledge, system, crons, WebSocket logs, telegram, buybox
+6. **docs/deployment.md** — Rewritten: added Netlify URL, GitHub URL, port 4000, env vars section
+7. **Build** — `npm run build` exits 0 ✅ (14/14 static pages)
+8. **Commit** pushed to https://github.com/Syndnet-CRE/goose-os.git
+
+## Audit Findings (corrected)
+- `localhost:3000` references → corrected to `4000` everywhere
+- Missing GitHub/Netlify URLs → added to CLAUDE.md, PRD.md, README.md, deployment.md
+- api-contracts.md had ~6 endpoints → expanded to full spec (15 endpoints + WebSocket)
+- architecture.md missing Mac Mini M4, agent paths, SQLite path → all added
+- HANDOFF.md Session 1 had `YOUR_USERNAME` placeholder → still in history (do not edit history)
+
+## Next Session (Session 2) Objectives
+- Build FastAPI backend at `localhost:4001` on Mac Mini M4
+- Replace `src/lib/mock-data.ts` with live `useApi()` calls
+- Agent Control: make run/stop/spawn buttons functional
+- Wire ChromaDB, Ollama, Telegram
+
+---
+
+# HANDOFF.md — Session 1.9 (Wordmark Bottom-Aligned)
+
+## Session Date
+April 12, 2026
+
+## What Was Done
+1. **Wordmark alignment** — outer logo div `alignItems: center` → `alignItems: flex-end` so GOOSE/OS drops to the bottom of the block
+2. **Bottom spacing** — bottom padding `14px` → `15px` so wordmark sits exactly 15px above the border-bottom
+3. **Build** — `npm run build` exits 0 ✅ (14/14 static pages)
+4. **Commit** `66bb532` pushed to `main` — Netlify auto-deploying
+
+## Next Session (Session 2) Objectives
+- Build FastAPI backend at `localhost:4001`
+- Replace `src/lib/mock-data.ts` with live `useApi()` calls
+- Agent Control: make run/stop/spawn buttons functional
+
+---
+
 # HANDOFF.md — Session 1.8 (Logo Smaller + Wordmark Right-Offset)
 
 ## Session Date

@@ -1,11 +1,15 @@
 # CLAUDE.md — Goose OS
 
 ## Project
-**Goose OS** — AI Operating System control plane for Brady Irwin / Parcyl Capital.
+**Goose OS** — AI Operating System control plane for Brady Irwin / Parcyl / Syndnet-CRE.
 Commercial real estate deal sourcing, agent orchestration, and knowledge management.
 
 ## Owner
-Brady Irwin · Parcyl Capital · Non-coder. Every session must end with `HANDOFF.md` at repo root.
+Brady Irwin · Non-coder. Every session must end with `HANDOFF.md` at repo root.
+
+## Repo & Deploy
+- **GitHub**: https://github.com/Syndnet-CRE/goose-os.git — always push here
+- **Netlify**: https://goose-os.netlify.app — auto-deploys from `main` branch
 
 ## Stack
 - **Framework**: Next.js 14 (App Router)
@@ -13,7 +17,7 @@ Brady Irwin · Parcyl Capital · Non-coder. Every session must end with `HANDOFF
 - **UI**: Radix UI primitives (dialog, select, switch, slider)
 - **Icons**: lucide-react
 - **Language**: TypeScript
-- **Deploy**: Netlify (auto-deploy from `main` branch)
+- **Deploy**: Netlify (`@netlify/plugin-nextjs`)
 
 ## Design System: Parcyl Editorial — LOCKED
 DO NOT change fonts, colors, or spacing system. These are locked.
@@ -35,10 +39,15 @@ DO NOT change fonts, colors, or spacing system. These are locked.
 - DM Sans 300/400/500/600 — body, UI
 - JetBrains Mono 400/500 — code, schedules, timestamps
 
+## Logo
+- File: `public/goose-logo.png` — teal goose, transparent background
+- Sidebar: `width: 101px`, `flexShrink: 0`, left side of header block
+- Wordmark: "GOOSE OS" — Playfair Display 700 italic, `var(--dark)`, both words, baseline-aligned to bottom of header block, 15px above border
+
 ## API
 - **Backend**: FastAPI at `localhost:4001` — NOT YET BUILT
 - **Mock data**: All in `src/lib/mock-data.ts`
-- **Session 2 objective**: Wire FastAPI backend, replace mock data with real endpoints
+- **Session 2 objective**: Build FastAPI backend, replace mock data with real endpoints
 
 ## Modules & Routes
 | Module | Route | Description |
@@ -63,13 +72,12 @@ DO NOT change fonts, colors, or spacing system. These are locked.
 ## Development
 ```bash
 npm install
-npm run dev        # localhost:3000
-npm run build      # verify clean build
+npm run dev -- --port 4000   # localhost:4000 (port 3000 is taken by Parcyl)
+npm run build                 # verify clean build
 ```
 
 ## Deployment
-Push to `main` → Netlify auto-deploys.
-Netlify plugin: `@netlify/plugin-nextjs`
+Push to `main` → Netlify auto-deploys to https://goose-os.netlify.app
 
 ## Session Protocol
 Every session ends with:
@@ -78,5 +86,7 @@ Every session ends with:
 3. Confirm `npm run build` passes clean
 
 ## Session History
-- **Session 1** (2026-04-12): Full scaffold — 10 modules, design system, mock data, all config
+- **Session 1** (2026-04-12): Full scaffold — 10 modules, design system, mock data, Netlify config
+- **Session 1.5** (2026-04-12): Logo polish — goose-logo.png in sidebar, Playfair Display wordmark, removed "AI Control Plane" subtext
+- **Session 1.6–1.9** (2026-04-12): Logo sizing and wordmark refinements — full-width image, flex row layout, GOOSE/OS italic dark, bottom-aligned 15px above border
 - **Session 2** (TBD): Wire FastAPI backend, replace mock data

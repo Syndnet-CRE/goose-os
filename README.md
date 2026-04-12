@@ -1,8 +1,9 @@
 # Goose OS
 
-Goose OS is a local AI operating system control plane for commercial real estate deal sourcing and agent orchestration. It provides a unified dashboard to manage deal pipelines, AI agents, a knowledge base, research queue, database, communications, content, calendar, system health, and an LLM chat interface — all in a single fast web app.
+Goose OS is a local AI operating system control plane for commercial real estate deal sourcing and agent orchestration. It provides a unified dashboard to manage deal pipelines, AI agents, a knowledge base, research queue, database, communications, content, calendar, system health, and an LLM chat interface — built for Brady Irwin / Parcyl / Syndnet-CRE.
 
-Built for Brady Irwin / Parcyl Capital.
+**Live**: https://goose-os.netlify.app
+**GitHub**: https://github.com/Syndnet-CRE/goose-os.git
 
 ---
 
@@ -12,9 +13,9 @@ Built for Brady Irwin / Parcyl Capital.
 # Install dependencies
 npm install
 
-# Start dev server
-npm run dev
-# → http://localhost:3000
+# Start dev server (port 4000 — port 3000 is used by Parcyl)
+npm run dev -- --port 4000
+# → http://localhost:4000
 
 # Verify production build
 npm run build
@@ -22,46 +23,9 @@ npm run build
 
 ---
 
-## Project Structure
-
-```
-src/
-├── app/               # Next.js App Router pages (10 module routes)
-├── components/
-│   ├── layout/        # Shell, Sidebar, TopBar
-│   ├── modules/       # 10 feature components
-│   └── ui/            # Badge, Button, Card, StatCell, SectionLabel
-├── lib/
-│   ├── types.ts       # TypeScript types
-│   ├── mock-data.ts   # All mock data (replace with API in Session 2)
-│   └── api.ts         # API client (FastAPI at localhost:4001)
-└── hooks/
-    └── useApi.ts      # Data fetching hook
-```
-
----
-
-## Modules
-
-| Route | Module |
-|-------|--------|
-| `/` | Dashboard |
-| `/deal-pipeline` | Deal Pipeline — 20 scout briefs, Pursue/Watch/Kill |
-| `/agent-control` | Agent Control — 8 AI agents |
-| `/knowledge-base` | Knowledge Base — Obsidian vault + ChromaDB |
-| `/research` | Research — Topic queue + Goose instances |
-| `/database` | Database — SQLite explorer + distressed properties |
-| `/communications` | Communications — Email draft approval queue |
-| `/content` | Content — Beehiiv newsletter pipeline |
-| `/calendar` | Calendar — Month view + meeting requests |
-| `/system` | System Health — Services, models, cron jobs |
-| `/chat` | Chat — Local (gemma3:4b) + Cloud (Claude Sonnet) |
-
----
-
 ## Environment Variables
 
-Copy `.env.example` to `.env.local` and set:
+Copy `.env.example` to `.env.local`:
 
 ```
 NEXT_PUBLIC_API_URL=http://localhost:4001
@@ -70,29 +34,43 @@ NEXT_PUBLIC_APP_NAME=Goose OS
 
 ---
 
-## Netlify Deployment
+## Modules
 
-1. Push to GitHub
-2. Connect repo in Netlify dashboard
-3. Build command: `npm run build`
-4. Publish directory: `.next`
-5. Plugin: `@netlify/plugin-nextjs` (configured in `netlify.toml`)
+| Route | Module | Status |
+|-------|--------|--------|
+| `/deal-pipeline` | Deal Pipeline — 20 scout briefs, Pursue/Watch/Kill | UI Complete |
+| `/agent-control` | Agent Control — 8 AI agents, run/stop/spawn | UI Complete |
+| `/knowledge-base` | Knowledge Base — Obsidian vault + ChromaDB | UI Complete |
+| `/research` | Research — Topic queue + Goose instances | UI Complete |
+| `/database` | Database — SQLite explorer + distressed properties | UI Complete |
+| `/communications` | Communications — Email draft approval queue | UI Complete |
+| `/content` | Content — Beehiiv newsletter pipeline | UI Complete |
+| `/calendar` | Calendar — Month view + meeting requests | UI Complete |
+| `/system` | System Health — Services, models, cron jobs | UI Complete |
+| `/chat` | Chat — Local (gemma3:4b) + Cloud (Claude Sonnet) | UI Complete |
 
-Auto-deploys on push to `main`.
+All modules use mock data from `src/lib/mock-data.ts`. Real data wired in Session 2.
 
 ---
 
 ## API Backend
 
-The FastAPI backend (localhost:4001) is **not yet built**. All data currently comes from `src/lib/mock-data.ts`.
+The FastAPI backend (`localhost:4001`) is **not yet built**. Session 2 objective: build backend, replace mock data with live endpoints.
 
-**Session 2 objective**: Build FastAPI backend, replace mock data with live endpoints.
+See `docs/api-contracts.md` for full endpoint spec.
 
 ---
 
 ## Design System
 
-Parcyl Editorial — locked. Do not modify.
-- Fonts: Playfair Display, DM Sans, JetBrains Mono
-- Primary: `#1D6B5A` (teal), `#F5F3EF` (cream)
-- See `src/app/globals.css` for full token set
+**Parcyl Editorial — do not modify fonts or colors.**
+- Fonts: Playfair Display, DM Sans, JetBrains Mono (loaded via Google Fonts in `globals.css`)
+- Colors: cream `#F5F3EF`, teal `#1D6B5A`, dark `#1A1A18`
+- Full token set in `src/app/globals.css`
+
+---
+
+## Deploy
+
+Push to `main` → Netlify auto-deploys to https://goose-os.netlify.app
+Config in `netlify.toml`, plugin: `@netlify/plugin-nextjs`.
