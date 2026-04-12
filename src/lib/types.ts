@@ -9,6 +9,7 @@ export interface DealBrief {
   score: number
   tier: DealTier
   signals: string[]
+  signal_breakdown?: Record<string, number>
   owner_type: string
   written_at: string
 }

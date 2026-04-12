@@ -22,19 +22,20 @@ function apiDealToDealBrief(d: ApiDeal): DealBrief {
   const validAssets: AssetClass[] = ['self-storage', 'multifamily', 'gas-station', 'truck-stop', 'land']
   const asset = validAssets.includes(d.asset_class as AssetClass) ? d.asset_class as AssetClass : 'multifamily'
   return {
-    id:          d.id,
-    address:     d.address,
-    asset_class: asset,
-    score:       d.score,
-    tier:        d.tier,
-    signals:     d.signals,
-    owner_type:  d.owner_type || 'Unknown',
-    written_at:  d.written_at || d.date + 'T06:00:00Z',
+    id:               d.id,
+    address:          d.address,
+    asset_class:      asset,
+    score:            d.score,
+    tier:             d.tier,
+    signals:          d.signals,
+    signal_breakdown: d.signal_breakdown,
+    owner_type:       d.owner_type || 'Unknown',
+    written_at:       d.written_at || d.date + 'T06:00:00Z',
   }
 }
 
 export function DealPipeline() {
-  const [deals, setDeals] = useState<DealBrief[]>(mockDeals)
+  const [deals, setDeals] = useState<DealBrief[]>([])
   const [loading, setLoading] = useState(true)
   const [tierFilter, setTierFilter] = useState<DealTier | 'all'>('all')
   const [assetFilter, setAssetFilter] = useState<AssetClass | 'all'>('all')
@@ -184,7 +185,7 @@ export function DealPipeline() {
                 </Badge>
                 <div>
                   <p className="text-dark text-xs leading-relaxed">{msg.message}</p>
-                  <p className="mono text-muted mt-0.5">{new Date(msg.sent_at).toLocaleTimeString()}</p>
+                  <p suppressHydrationWarning className="mono text-muted mt-0.5">{new Date(msg.sent_at).toLocaleTimeString()}</p>
                 </div>
               </div>
             ))}
@@ -215,14 +216,22 @@ function DealCard({ deal }: { deal: DealBrief }) {
       </div>
 
       <div className="flex flex-wrap gap-1 mb-3">
-        {deal.signals.slice(0, 3).map(sig => (
-          <span key={sig} className="label text-muted bg-cream px-2 py-0.5 rounded text-[9px]">{sig}</span>
-        ))}
+        {deal.signal_breakdown
+          ? Object.entries(deal.signal_breakdown).slice(0, 4).map(([sig, pts]) => (
+              <span key={sig} className="label text-muted bg-cream px-2 py-0.5 rounded text-[9px] flex items-center gap-1">
+                {sig.replace(/_/g, ' ')}
+                <span className="text-teal font-medium">+{pts}</span>
+              </span>
+            ))
+          : deal.signals.slice(0, 3).map(sig => (
+              <span key={sig} className="label text-muted bg-cream px-2 py-0.5 rounded text-[9px]">{sig.replace(/_/g, ' ')}</span>
+            ))
+        }
       </div>
 
       <div className="flex items-center justify-between mb-3">
         <span className="label text-muted">{deal.owner_type}</span>
-        <span className="mono text-muted text-xs">{new Date(deal.written_at).toLocaleDateString()}</span>
+        <span suppressHydrationWarning className="mono text-muted text-xs">{new Date(deal.written_at).toLocaleDateString()}</span>
       </div>
 
       <div className="flex gap-2 border-t border-border pt-3">

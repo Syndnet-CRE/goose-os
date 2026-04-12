@@ -3,12 +3,13 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   Target, Bot, BookOpen, Search, Database,
-  Mail, FileText, Calendar, Activity, MessageSquare
+  Mail, FileText, Calendar, Activity, MessageSquare, Sliders
 } from 'lucide-react'
 import { clsx } from 'clsx'
 
 const navItems = [
   { label: 'Deal Pipeline', href: '/deal-pipeline', icon: Target },
+  { label: 'Buy Box',       href: '/buy-box',       icon: Sliders },
   { label: 'Agent Control', href: '/agent-control', icon: Bot },
   { label: 'Knowledge Base', href: '/knowledge-base', icon: BookOpen },
   { label: 'Research', href: '/research', icon: Search },

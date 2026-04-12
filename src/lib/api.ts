@@ -39,6 +39,7 @@ export interface ApiDeal {
   score: number
   tier: 'urgent' | 'priority' | 'surface'
   signals: string[]
+  signal_breakdown?: Record<string, number>
   status: string
   date: string
   written_at: string

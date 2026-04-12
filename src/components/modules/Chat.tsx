@@ -9,7 +9,7 @@ import { clsx } from 'clsx'
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4001'
 
 export function Chat() {
-  const [messages, setMessages] = useState<ChatMessage[]>(mockChatMessages)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [model, setModel] = useState<'local' | 'cloud'>('local')
   const [loading, setLoading] = useState(false)
@@ -20,6 +20,17 @@ export function Chat() {
     fetch(`${API_BASE}/api/knowledge/stats`)
       .then(r => r.json())
       .then(data => setKnowledgeStats(data))
+      .catch(() => null)
+  }, [])
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/chat/history`)
+      .then(r => r.json())
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          setMessages(data)
+        }
+      })
       .catch(() => null)
   }, [])
 
@@ -92,12 +103,23 @@ export function Chat() {
             Cloud: Claude Sonnet
           </button>
         </div>
-        {statsLine !== null && (
-          <div className="flex items-center gap-2 text-muted">
-            <Info size={12} />
-            <span className="body text-xs">{statsLine}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {statsLine !== null && (
+            <div className="flex items-center gap-2 text-muted">
+              <Info size={12} />
+              <span className="body text-xs">{statsLine}</span>
+            </div>
+          )}
+          <button
+            onClick={() => {
+              fetch(`${API_BASE}/api/chat/history`, { method: 'DELETE' }).catch(() => null)
+              setMessages([])
+            }}
+            className="label text-xs text-muted hover:text-urgent transition-colors px-2 py-1 border border-border rounded"
+          >
+            Clear History
+          </button>
+        </div>
       </div>
 
       {/* System context */}
