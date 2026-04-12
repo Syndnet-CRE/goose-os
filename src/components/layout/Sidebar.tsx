@@ -28,17 +28,19 @@ export function Sidebar() {
       {/* Logo */}
       <div style={{
         padding: '16px 16px 14px 16px',
-        borderBottom: '1px solid var(--border)'
+        borderBottom: '1px solid var(--border)',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10
       }}>
         <img
           src="/goose-logo.png"
           alt="Goose OS"
           style={{
-            width: '100%',
-            maxWidth: 126,
+            width: 101,
             height: 'auto',
             display: 'block',
-            marginBottom: 10
+            flexShrink: 0
           }}
         />
         <div style={{

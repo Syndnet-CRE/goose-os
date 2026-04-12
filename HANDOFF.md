@@ -1,3 +1,21 @@
+# HANDOFF.md — Session 1.7 (Logo Size + Wordmark Color)
+
+## Session Date
+April 12, 2026
+
+## What Was Done
+1. **Logo** — `maxWidth` reduced from 168 → 126 (25% smaller)
+2. **Wordmark** — "GOOSE" span color changed from `var(--teal)` → `var(--dark)` (both spans now dark)
+3. **Build** — `npm run build` exits 0 ✅ (14/14 static pages)
+4. **Commit** `991264f` pushed to `main` — Netlify auto-deploying
+
+## Next Session (Session 2) Objectives
+- Build FastAPI backend at `localhost:4001`
+- Replace `src/lib/mock-data.ts` with live `useApi()` calls
+- Agent Control: make run/stop/spawn buttons functional
+
+---
+
 # HANDOFF.md — Session 1.6 (Logo Full-Width + Wordmark Refinement)
 
 ## Session Date
