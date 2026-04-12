@@ -1,7 +1,8 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { mockDeals, mockTelegramLog } from '@/lib/mock-data'
 import { DealBrief, DealTier, AssetClass } from '@/lib/types'
+import { fetchPipeline, ApiDeal } from '@/lib/api'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -17,18 +18,44 @@ const assetColors: Record<AssetClass, string> = {
   'truck-stop': 'text-purple', 'land': 'text-muted'
 }
 
+function apiDealToDealBrief(d: ApiDeal): DealBrief {
+  const validAssets: AssetClass[] = ['self-storage', 'multifamily', 'gas-station', 'truck-stop', 'land']
+  const asset = validAssets.includes(d.asset_class as AssetClass) ? d.asset_class as AssetClass : 'multifamily'
+  return {
+    id:          d.id,
+    address:     d.address,
+    asset_class: asset,
+    score:       d.score,
+    tier:        d.tier,
+    signals:     d.signals,
+    owner_type:  d.owner_type || 'Unknown',
+    written_at:  d.written_at || d.date + 'T06:00:00Z',
+  }
+}
+
 export function DealPipeline() {
+  const [deals, setDeals] = useState<DealBrief[]>(mockDeals)
+  const [loading, setLoading] = useState(true)
   const [tierFilter, setTierFilter] = useState<DealTier | 'all'>('all')
   const [assetFilter, setAssetFilter] = useState<AssetClass | 'all'>('all')
   const [sort, setSort] = useState<'score' | 'date'>('score')
   const [thresholds, setThresholds] = useState({ surface: 5, priority: 8, urgent: 12 })
-  const [batchCap, setBatchCap] = useState(20)
+  const [batchCap, setBatchCap] = useState(25)
 
-  const urgent = mockDeals.filter(d => d.tier === 'urgent').length
-  const priority = mockDeals.filter(d => d.tier === 'priority').length
-  const surface = mockDeals.filter(d => d.tier === 'surface').length
+  useEffect(() => {
+    fetchPipeline().then(apiDeals => {
+      if (apiDeals && apiDeals.length > 0) {
+        setDeals(apiDeals.map(apiDealToDealBrief))
+      }
+      setLoading(false)
+    })
+  }, [])
 
-  const filtered = mockDeals
+  const urgent = deals.filter(d => d.tier === 'urgent').length
+  const priority = deals.filter(d => d.tier === 'priority').length
+  const surface = deals.filter(d => d.tier === 'surface').length
+
+  const filtered = deals
     .filter(d => tierFilter === 'all' || d.tier === tierFilter)
     .filter(d => assetFilter === 'all' || d.asset_class === assetFilter)
     .sort((a, b) => sort === 'score' ? b.score - a.score : new Date(b.written_at).getTime() - new Date(a.written_at).getTime())
@@ -44,7 +71,7 @@ export function DealPipeline() {
     <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4">
-        <Card><StatCell label="Total Leads" value={mockDeals.length} sub="this batch" /></Card>
+        <Card><StatCell label="Total Leads" value={loading ? '…' : deals.length} sub="this batch" /></Card>
         <Card><StatCell label="Urgent" value={urgent} sub="score 12+" accent="urgent" /></Card>
         <Card><StatCell label="Priority" value={priority} sub="score 8-11" accent="orange" /></Card>
         <Card><StatCell label="Surface" value={surface} sub="score 5-7" accent="teal" /></Card>

@@ -1,7 +1,8 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { mockAgents } from '@/lib/mock-data'
 import { Agent, AgentStatus } from '@/lib/types'
+import { fetchAgents, triggerAgent, ApiAgent } from '@/lib/api'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -18,11 +19,34 @@ const statusBadge: Record<AgentStatus, 'muted' | 'green' | 'red'> = {
   idle: 'muted', running: 'green', error: 'red'
 }
 
+function apiAgentToAgent(a: ApiAgent): Agent {
+  return {
+    id:                  a.id,
+    name:                a.name,
+    status:              a.status,
+    last_run:            a.last_run || 'Never',
+    files_written_today: a.files_written_today,
+    errors_today:        a.errors_today,
+    schedule:            a.schedule,
+    config:              a.config || {},
+    run_history:         [],
+  }
+}
+
 export function AgentControl() {
+  const [agents, setAgents] = useState<Agent[]>(mockAgents)
   const [expanded, setExpanded] = useState<string | null>(null)
 
-  const running = mockAgents.filter(a => a.status === 'running').length
-  const errors = mockAgents.filter(a => a.status === 'error').length
+  useEffect(() => {
+    fetchAgents().then(apiAgents => {
+      if (apiAgents && apiAgents.length > 0) {
+        setAgents(apiAgents.map(apiAgentToAgent))
+      }
+    })
+  }, [])
+
+  const running = agents.filter(a => a.status === 'running').length
+  const errors = agents.filter(a => a.status === 'error').length
 
   return (
     <div className="space-y-6">
@@ -30,7 +54,7 @@ export function AgentControl() {
       <div className="flex items-center gap-6 pb-4 border-b border-border">
         <div>
           <div className="label text-muted">Total Agents</div>
-          <div className="font-playfair font-bold text-3xl text-dark">{mockAgents.length}</div>
+          <div className="font-playfair font-bold text-3xl text-dark">{agents.length}</div>
         </div>
         <div>
           <div className="label text-muted">Running</div>
@@ -47,7 +71,7 @@ export function AgentControl() {
 
       {/* Agent grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {mockAgents.map(agent => (
+        {agents.map(agent => (
           <AgentCard
             key={agent.id}
             agent={agent}

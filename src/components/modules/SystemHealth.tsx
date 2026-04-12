@@ -1,7 +1,8 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { mockServices, mockModels, mockCronJobs, mockResources } from '@/lib/mock-data'
 import { CronJob, ServiceStatus } from '@/lib/types'
+import { fetchSystemHealth, fetchCrons, ApiService, ApiModel, ApiCron } from '@/lib/api'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -31,12 +32,50 @@ function ResourceBar({ label, pct, detail }: { label: string; pct: number; detai
   )
 }
 
+function apiCronToCronJob(c: ApiCron, i: number): CronJob {
+  return {
+    id:       c.name.toLowerCase().replace(/\s+/g, '-') || String(i),
+    name:     c.name,
+    schedule: c.schedule,
+    last_run: '',
+    next_run: '',
+    status:   'scheduled',
+    enabled:  true,
+  }
+}
+
 export function SystemHealth() {
-  const [crons, setCrons] = useState(mockCronJobs)
+  const [services, setServices] = useState(mockServices)
+  const [models, setModels] = useState(mockModels)
+  const [crons, setCrons] = useState<CronJob[]>(mockCronJobs)
   const r = mockResources
 
+  useEffect(() => {
+    fetchSystemHealth().then(data => {
+      if (data) {
+        setServices(data.services.map(s => ({
+          name:        s.name,
+          status:      s.status,
+          url:         s.url,
+          response_ms: 0,
+        })))
+        setModels(data.models.map(m => ({
+          name:           m.name,
+          loaded:         m.loaded,
+          vram_gb:        m.size_gb,
+          requests_today: 0,
+        })))
+      }
+    })
+    fetchCrons().then(apiCrons => {
+      if (apiCrons && apiCrons.length > 0) {
+        setCrons(apiCrons.map(apiCronToCronJob))
+      }
+    })
+  }, [])
+
   const toggleCron = (id: string) => setCrons(prev => prev.map(c => c.id === id ? { ...c, enabled: !c.enabled } : c))
-  const upCount = mockServices.filter(s => s.status === 'up').length
+  const upCount = services.filter(s => s.status === 'up').length
 
   return (
     <div className="space-y-6">
@@ -44,11 +83,11 @@ export function SystemHealth() {
       <div className="grid grid-cols-3 gap-4">
         <Card>
           <div className="label text-muted mb-1">Services Up</div>
-          <div className="font-playfair font-bold text-3xl text-teal">{upCount}/{mockServices.length}</div>
+          <div className="font-playfair font-bold text-3xl text-teal">{upCount}/{services.length}</div>
         </Card>
         <Card>
           <div className="label text-muted mb-1">Models Loaded</div>
-          <div className="font-playfair font-bold text-3xl text-teal">{mockModels.filter(m => m.loaded).length}/{mockModels.length}</div>
+          <div className="font-playfair font-bold text-3xl text-teal">{models.filter(m => m.loaded).length}/{models.length}</div>
         </Card>
         <Card>
           <div className="label text-muted mb-1">Cron Jobs Active</div>
@@ -61,7 +100,7 @@ export function SystemHealth() {
         <Card>
           <SectionLabel>Service Status</SectionLabel>
           <div className="space-y-3">
-            {mockServices.map(s => (
+            {services.map(s => (
               <div key={s.name} className="flex items-center gap-3">
                 <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${statusColor[s.status]}`} />
                 <div className="flex-1 min-w-0">
@@ -83,7 +122,7 @@ export function SystemHealth() {
           <Card>
             <SectionLabel>Model Status</SectionLabel>
             <div className="space-y-3">
-              {mockModels.map(m => (
+              {models.map(m => (
                 <div key={m.name} className="flex items-center gap-3">
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${m.loaded ? 'bg-teal' : 'bg-border'}`} />
                   <div className="flex-1 min-w-0">
