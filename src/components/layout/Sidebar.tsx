@@ -1,0 +1,65 @@
+'use client'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import {
+  Target, Bot, BookOpen, Search, Database,
+  Mail, FileText, Calendar, Activity, MessageSquare
+} from 'lucide-react'
+import { clsx } from 'clsx'
+
+const navItems = [
+  { label: 'Deal Pipeline', href: '/deal-pipeline', icon: Target },
+  { label: 'Agent Control', href: '/agent-control', icon: Bot },
+  { label: 'Knowledge Base', href: '/knowledge-base', icon: BookOpen },
+  { label: 'Research', href: '/research', icon: Search },
+  { label: 'Database', href: '/database', icon: Database },
+  { label: 'Communications', href: '/communications', icon: Mail },
+  { label: 'Content', href: '/content', icon: FileText },
+  { label: 'Calendar', href: '/calendar', icon: Calendar },
+  { label: 'System Health', href: '/system', icon: Activity },
+  { label: 'Chat', href: '/chat', icon: MessageSquare },
+]
+
+export function Sidebar() {
+  const pathname = usePathname()
+
+  return (
+    <aside className="fixed left-0 top-0 h-screen w-[240px] bg-cream border-r border-border z-40 flex flex-col">
+      {/* Logo */}
+      <div className="px-5 py-4 border-b border-border">
+        <span className="font-playfair font-bold text-base text-dark tracking-tight">GOOSE OS</span>
+        <div className="label text-muted mt-0.5">AI Control Plane</div>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto py-3">
+        {navItems.map(({ label, href, icon: Icon }) => {
+          const active = pathname === href || pathname.startsWith(href + '/')
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={clsx(
+                'flex items-center gap-3 px-5 py-2.5 text-sm font-medium transition-colors duration-100 relative',
+                active
+                  ? 'text-teal bg-teal/5 border-l-[3px] border-teal pl-[17px]'
+                  : 'text-muted hover:text-dark border-l-[3px] border-transparent pl-[17px]'
+              )}
+            >
+              <Icon size={15} strokeWidth={1.8} />
+              <span className="font-sans">{label}</span>
+            </Link>
+          )
+        })}
+      </nav>
+
+      {/* Status */}
+      <div className="px-5 py-3 border-t border-border">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          <span className="label text-muted">All services up</span>
+        </div>
+      </div>
+    </aside>
+  )
+}

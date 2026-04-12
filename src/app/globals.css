@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cream: #F5F3EF;
+  --dark: #1A1A18;
+  --teal: #1D6B5A;
+  --teal-soft: #A8C5B9;
+  --muted: #6B6B63;
+  --border: #E0DDD7;
+  --white: #FFFFFF;
+  --blue: #3B6FD4;
+  --purple: #7C5CBF;
+  --orange: #C97B2E;
+  --urgent: #C0392B;
+  --priority: #C97B2E;
+  --surface: #1D6B5A;
+}
+
+body {
+  background: var(--cream);
+  font-family: 'DM Sans', sans-serif;
+  color: var(--dark);
+}
+
+/* Typography */
+.display {
+  font-family: 'Playfair Display', serif;
+  font-weight: 800;
+  font-size: 48px;
+  line-height: 1.1;
+}
+
+.h1 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.2;
+}
+
+.h2 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+.h3 {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.body {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.label {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: var(--cream);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
