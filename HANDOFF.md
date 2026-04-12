@@ -1,3 +1,21 @@
+# HANDOFF.md — Session 1.8 (Logo Smaller + Wordmark Right-Offset)
+
+## Session Date
+April 12, 2026
+
+## What Was Done
+1. **Logo** — `width` reduced from 126 → 101px (20% smaller), switched from `maxWidth` to fixed `width`, added `flexShrink: 0`
+2. **Layout** — logo block outer div changed to `display: flex`, `alignItems: center`, `gap: 10px` so GOOSE/OS wordmark sits to the right of the image
+3. **Build** — `npm run build` exits 0 ✅ (14/14 static pages)
+4. **Commit** `b536df5` pushed to `main` — Netlify auto-deploying
+
+## Next Session (Session 2) Objectives
+- Build FastAPI backend at `localhost:4001`
+- Replace `src/lib/mock-data.ts` with live `useApi()` calls
+- Agent Control: make run/stop/spawn buttons functional
+
+---
+
 # HANDOFF.md — Session 1.7 (Logo Size + Wordmark Color)
 
 ## Session Date

@@ -27,10 +27,10 @@ export function Sidebar() {
     <aside className="fixed left-0 top-0 h-screen w-[240px] bg-cream border-r border-border z-40 flex flex-col">
       {/* Logo */}
       <div style={{
-        padding: '16px 16px 14px 16px',
+        padding: '16px 16px 15px 16px',
         borderBottom: '1px solid var(--border)',
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-end',
         gap: 10
       }}>
         <img
