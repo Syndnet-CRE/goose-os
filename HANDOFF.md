@@ -1,3 +1,27 @@
+# HANDOFF.md — Session 1.5 (Logo Polish)
+
+## Session Date
+April 12, 2026
+
+## What Was Done
+1. **Sidebar logo** — replaced class-based logo block with inline-styled spec:
+   - `goose-logo.png` (44px) rendered above the "GOOSE OS" wordmark
+   - Wordmark: Playfair Display 700, 16px, `--dark` color, letter-spacing -0.3px
+   - Bottom border divider preserved via `borderBottom: 1px solid var(--border)`
+   - "AI CONTROL PLANE" subtext removed entirely
+2. **Nav padding** — `paddingTop: 12px` so nav items start cleanly below divider
+3. **globals.css** — Google Fonts `@import` added at very top:
+   - Playfair Display 700/800, DM Sans 300/400/500/600, JetBrains Mono 400/500
+4. **Build** — `npm run build` exits 0 ✅ (14/14 static pages)
+5. **Commit** `ed57bb3` pushed to `main` — Netlify auto-deploying
+
+## Next Session (Session 2) Objectives
+- Build FastAPI backend at `localhost:4001`
+- Replace `src/lib/mock-data.ts` with live `useApi()` calls
+- Agent Control: make run/stop/spawn buttons functional
+
+---
+
 # HANDOFF.md — Session 1
 
 ## Session Date

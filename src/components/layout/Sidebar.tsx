@@ -27,29 +27,47 @@ export function Sidebar() {
     <aside className="fixed left-0 top-0 h-screen w-[240px] bg-cream border-r border-border z-40 flex flex-col">
       {/* Logo */}
       <div style={{
-        padding: '20px 20px 16px 20px',
+        padding: '16px 16px 14px 16px',
         borderBottom: '1px solid var(--border)'
       }}>
         <img
           src="/goose-logo.png"
           alt="Goose OS"
           style={{
-            width: 44,
+            width: '100%',
+            maxWidth: 168,
             height: 'auto',
             display: 'block',
             marginBottom: 10
           }}
         />
-        <span style={{
-          fontFamily: "'Playfair Display', serif",
-          fontWeight: 700,
-          fontSize: 16,
-          letterSpacing: '-0.3px',
-          color: 'var(--dark)',
-          display: 'block'
+        <div style={{
+          paddingLeft: 4,
+          display: 'flex',
+          alignItems: 'baseline',
+          gap: 5
         }}>
-          GOOSE OS
-        </span>
+          <span style={{
+            fontFamily: "'Playfair Display', serif",
+            fontWeight: 700,
+            fontStyle: 'italic',
+            fontSize: 17,
+            letterSpacing: '-0.3px',
+            color: 'var(--teal)'
+          }}>
+            GOOSE
+          </span>
+          <span style={{
+            fontFamily: "'Playfair Display', serif",
+            fontWeight: 700,
+            fontStyle: 'italic',
+            fontSize: 17,
+            letterSpacing: '-0.3px',
+            color: 'var(--dark)'
+          }}>
+            OS
+          </span>
+        </div>
       </div>
 
       {/* Nav */}
