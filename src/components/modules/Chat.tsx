@@ -3,7 +3,6 @@ import { useState, useRef, useEffect } from 'react'
 import { mockChatMessages } from '@/lib/mock-data'
 import { ChatMessage } from '@/lib/types'
 import { Button } from '@/components/ui/Button'
-import { Badge } from '@/components/ui/Badge'
 import { Send, Bot, User, Info, Loader2 } from 'lucide-react'
 import { clsx } from 'clsx'
 
@@ -70,11 +69,14 @@ export function Chat() {
   const displayMessages = messages.filter(m => m.role !== 'system')
   const systemMsg = messages.find(m => m.role === 'system')
 
-  const chunkCount = knowledgeStats?.total_chunks ?? 0
-  const fileCount = knowledgeStats?.total_files ?? 0
-  const lastSync = knowledgeStats?.last_sync
-    ? new Date(knowledgeStats.last_sync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : '—'
+  const statsLine = knowledgeStats === null ? null : (() => {
+    const chunks = knowledgeStats.total_chunks > 0 ? knowledgeStats.total_chunks.toLocaleString() : '—'
+    const files = knowledgeStats.total_files
+    const sync = knowledgeStats.last_sync
+      ? new Date(knowledgeStats.last_sync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : '—'
+    return `${chunks} chunks · ${files} files · last sync ${sync}`
+  })()
 
   return (
     <div className="flex flex-col h-[calc(100vh-120px)] max-h-[900px]">
@@ -90,12 +92,12 @@ export function Chat() {
             Cloud: Claude Sonnet
           </button>
         </div>
-        <div className="flex items-center gap-2 text-muted">
-          <Info size={12} />
-          <span className="body text-xs">
-            {chunkCount > 0 ? chunkCount.toLocaleString() : '—'} chunks · {fileCount} files · last sync {lastSync}
-          </span>
-        </div>
+        {statsLine !== null && (
+          <div className="flex items-center gap-2 text-muted">
+            <Info size={12} />
+            <span className="body text-xs">{statsLine}</span>
+          </div>
+        )}
       </div>
 
       {/* System context */}
@@ -170,7 +172,7 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
           <div className="label text-muted mb-1.5">{msg.model}</div>
         )}
         <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
-        <p className={clsx('mono text-xs mt-2', isUser ? 'text-white/40' : 'text-muted')}>
+        <p suppressHydrationWarning className={clsx('mono text-xs mt-2', isUser ? 'text-white/40' : 'text-muted')}>
           {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </p>
       </div>
